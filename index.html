@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Леоніда — інтерактивна карта GTA VI</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">LEONIDA</span> <span class="sub" data-i18n="brand.sub">карта GTA VI</span></div>
+  <nav class="tabs" role="tablist" data-i18n-aria="tabs">
+    <button role="tab" id="tab-map" data-tab="map" aria-controls="view-map" class="tab" data-i18n="tab.map">Карта</button>
+    <button role="tab" id="tab-list" data-tab="list" aria-controls="view-list" class="tab" data-i18n="tab.list">Чек-лист</button>
+    <button role="tab" id="tab-routes" data-tab="routes" aria-controls="view-routes" class="tab" data-i18n="tab.routes">Маршрути</button>
+    <button role="tab" id="tab-myst" data-tab="myst" aria-controls="view-myst" class="tab" data-i18n="tab.myst">Таємниці</button>
+  </nav>
+  <div class="total" id="total" data-i18n-title="total.title"></div>
+  <div class="lang" role="group" data-i18n-aria="lang">
+    <button data-lang="uk" title="Українська" lang="uk">UA</button>
+    <button data-lang="en" title="English" lang="en">EN</button>
+  </div>
+  <details class="menu" id="menu">
+    <summary data-i18n-aria="menu" data-i18n-title="menu">☰</summary>
+    <div class="menu-body">
+      <button id="exportBtn" data-i18n="menu.export"></button>
+      <label class="file-btn"><span data-i18n="menu.import"></span><input type="file" id="importInput" accept=".json,application/json" hidden></label>
+      <button id="resetBtn" class="danger" data-i18n="menu.reset"></button>
+      <button id="openSaves" hidden data-i18n="menu.openSaves"></button>
+      <p class="about" id="saveInfo" hidden></p>
+      <p class="about" data-i18n="menu.keys"></p>
+      <p class="about" id="about"></p>
+    </div>
+  </details>
+</header>
+
+<main>
+  <section id="view-map" class="view" role="tabpanel" aria-labelledby="tab-map">
+    <aside class="side" id="side">
+      <div class="side-tools">
+        <input type="search" id="mapSearch" data-i18n-ph="map.search" data-i18n-aria="map.searchLabel" autocomplete="off">
+        <div class="presets" id="presets" role="group" data-i18n-aria="map.presets"></div>
+        <div class="row">
+          <label class="field"><span data-i18n="map.district"></span><select id="district"></select></label>
+          <div class="seg" id="styleSeg" role="group" data-i18n-aria="map.style"></div>
+        </div>
+        <div class="row between">
+          <label class="check"><input type="checkbox" id="hideDone"> <span data-i18n="map.hideDone"></span></label>
+          <span class="status" id="mapStatus" aria-live="polite"></span>
+        </div>
+        <div class="row between">
+          <label class="check" data-i18n-title="map.unverifiedTitle"><input type="checkbox" id="showUnverified"> <span class="unv-mark" aria-hidden="true"></span><span data-i18n="map.unverified"></span></label>
+          <span class="status" id="unvCount" data-i18n-title="map.unverifiedCount"></span>
+        </div>
+        <div class="row">
+          <button id="resetFilters" data-i18n="map.resetFilters"></button>
+          <button id="allOff" data-i18n="map.allOff"></button>
+        </div>
+        <button id="routeFromMapSide" class="route-from" data-i18n="routes.fromMap" data-i18n-title="routes.fromMapTitle"></button>
+      </div>
+      <div id="searchResults" class="search-results" hidden></div>
+      <div id="filters" class="filters"></div>
+    </aside>
+    <button class="side-toggle" id="sideToggle" aria-controls="side"></button>
+    <div class="scrim" id="scrim"></div>
+    <div id="map"></div>
+    <div id="districtBar" class="district-bar" hidden></div>
+    <div id="mystBar" class="district-bar myst-bar" role="group" data-i18n-aria="myst.bar" hidden></div>
+    <div id="routeBar" class="route-bar" role="group" data-i18n-aria="routes.bar" hidden></div>
+    <div id="tileNotice" class="notice" data-i18n-html="map.tiles" hidden></div>
+  </section>
+
+  <section id="view-list" class="view" role="tabpanel" aria-labelledby="tab-list">
+    <div class="list-tools">
+      <input type="search" id="listSearch" data-i18n-ph="list.search" data-i18n-aria="list.searchLabel" autocomplete="off">
+      <label class="field"><span data-i18n="map.district"></span><select id="listDistrict"></select></label>
+      <label class="check"><input type="checkbox" id="onlyOpen"> <span data-i18n="list.hideDone"></span></label>
+      <label class="check" data-i18n-title="map.unverifiedTitle"><input type="checkbox" id="listUnverified"> <span class="unv-mark" aria-hidden="true"></span><span data-i18n="map.unverified"></span></label>
+      <div class="row">
+        <button id="expandAll" data-i18n="list.expandAll"></button>
+        <button id="collapseAll" data-i18n="list.collapseAll"></button>
+      </div>
+    </div>
+    <div id="checklist" class="checklist"></div>
+  </section>
+
+  <section id="view-routes" class="view" role="tabpanel" aria-labelledby="tab-routes">
+    <div class="routes" id="routes">
+      <aside class="r-side">
+        <div class="r-tools">
+          <button id="newRoute" class="primary" data-i18n="routes.new"></button>
+          <button id="routeFromMap" data-i18n="routes.fromMap" data-i18n-title="routes.fromMapTitle"></button>
+        </div>
+        <div id="routeList" class="r-list"></div>
+      </aside>
+      <div class="r-main" id="routeDetail"></div>
+    </div>
+  </section>
+
+  <section id="view-myst" class="view" role="tabpanel" aria-labelledby="tab-myst">
+    <div class="m-tools">
+      <input type="search" id="mystSearch" data-i18n-ph="myst.search" data-i18n-aria="myst.searchLabel" autocomplete="off">
+      <label class="check"><input type="checkbox" id="mystHideDone"> <span data-i18n="myst.hideDone"></span></label>
+      <button id="mystOnMap" class="route-from"></button>
+      <div class="m-themes" id="mystThemes" role="group" data-i18n-aria="myst.themes"></div>
+    </div>
+    <div class="m-list" id="mystList"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden><span class="msg"></span><button class="undo" data-i18n="toast.undo"></button></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="data/data.js"></script>
+<script src="data/mysteries.js"></script>
+<script src="app/icons.js"></script>
+<script src="app/config.js"></script>
+<script src="app/i18n.js"></script>
+<script src="app/app.js"></script>
+</body>
+</html>
